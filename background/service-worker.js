@@ -220,82 +220,6 @@ function formatDate(dateString) {
   return new Date(dateString).toLocaleString('zh-CN');
 }
 
-// Markdown 转 HTML
-function parseMarkdown(text) {
-  if (!text) return '';
-
-  let html = text;
-
-  // 代码块 ```code```
-  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (match, lang, code) => {
-    const langClass = lang ? ` class="language-${lang}"` : '';
-    return `<pre><code${langClass}>${escapeHtml(code.trim())}</code></pre>`;
-  });
-
-  // 行内代码 `code`
-  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-
-  // 标题 ### h3
-  html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
-  html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
-  html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
-
-  // 粗体 **text**
-  html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-
-  // 斜体 *text*
-  html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
-
-  // 删除线 ~~text~~
-  html = html.replace(/~~(.*?)~~/g, '<del>$1</del>');
-
-  // 链接 [text](url)
-  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
-
-  // 图片 ![alt](url)
-  html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" style="max-width:100%">');
-
-  // 分割线 ---
-  html = html.replace(/^---$/gm, '<hr>');
-
-  // 引用 > text（支持多行）
-  html = html.replace(/^(> .+)$/gm, '<blockquote>$1</blockquote>');
-  // 合并相邻的 blockquote
-  html = html.replace(/<\/blockquote>\n<blockquote>/g, '\n');
-
-  // 无序列表 - item 或 * item
-  html = html.replace(/^[\-\*] (.+)$/gm, '<li>$1</li>');
-  html = html.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
-
-  // 有序列表 1. item
-  html = html.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
-
-  // 表格（简单支持）
-  html = html.replace(/^\|(.+)\|$/gm, (match, content) => {
-    const cells = content.split('|').map(c => c.trim());
-    if (cells.every(c => /^[\-:]+$/.test(c))) {
-      return '<!--table-separator-->';
-    }
-    const isHeader = false; // 简化处理
-    const cellHtml = cells.map(c => `<td>${c}</td>`).join('');
-    return `<tr>${cellHtml}</tr>`;
-  });
-  html = html.replace(/((<tr>.*<\/tr>\n?)+)/g, (match) => {
-    const cleaned = match.replace(/<!--table-separator-->\n?/g, '');
-    return `<table>${cleaned}</table>`;
-  });
-  html = html.replace(/<!--table-separator-->/g, '');
-
-  // 换行
-  html = html.replace(/\n/g, '<br>');
-
-  // 清理多余的 <br> 在块级元素前后
-  html = html.replace(/<br>(<\/?(h[1-6]|ul|ol|li|blockquote|pre|table|hr))/g, '$1');
-  html = html.replace(/(<\/?(h[1-6]|ul|ol|li|blockquote|pre|table|hr)>)<br>/g, '$1');
-
-  return html;
-}
-
 function escapeHtml(text) {
   return text
     .replace(/&/g, '&amp;')
@@ -321,7 +245,7 @@ function toHTML(chatData) {
       const timestamp = item.created_at ? formatDate(item.created_at) : '';
       const model = item.data.use_model || item.data.chat_model || '';
       const modelInfo = model ? `<span class="model">${model}</span>` : '';
-      const content = parseMarkdown(item.data.content);
+      const rawMarkdown = escapeHtml(item.data.content);
       const avatar = isUser
         ? '<div class="avatar avatar-user">Y</div>'
         : '<div class="avatar avatar-monica">M</div>';
@@ -336,7 +260,7 @@ function toHTML(chatData) {
             </div>
             <time class="time">${timestamp}</time>
           </div>
-          <div class="message-body">${content}</div>
+          <div class="message-body" data-markdown="${rawMarkdown}"></div>
         </article>
       `;
     }).join('');
@@ -526,56 +450,60 @@ function toHTML(chatData) {
     }
 
     /* Typography */
-    .content h1, .content h2, .content h3, .content h4 {
+    .message-body h1, .message-body h2, .message-body h3, .message-body h4 {
       font-family: var(--font-serif);
       font-weight: 600;
       margin: 1.5em 0 0.5em;
       color: var(--text-primary);
     }
 
-    .content h1 { font-size: 1.625rem; }
-    .content h2 { font-size: 1.3125rem; }
-    .content h3 { font-size: 1.0625rem; }
-    .content h4 { font-size: 0.9375rem; }
+    .message-body h1 { font-size: 1.625rem; }
+    .message-body h2 { font-size: 1.3125rem; }
+    .message-body h3 { font-size: 1.0625rem; }
+    .message-body h4 { font-size: 0.9375rem; }
 
-    .content p {
-      margin-bottom: 1em;
+    .message-body p {
+      margin-bottom: 0.75em;
     }
 
-    .content strong {
+    .message-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .message-body strong {
       font-weight: 600;
       color: var(--text-primary);
     }
 
-    .content em {
+    .message-body em {
       font-style: italic;
       color: var(--text-secondary);
     }
 
-    .content del {
+    .message-body del {
       text-decoration: line-through;
       color: var(--text-muted);
     }
 
-    .content a {
+    .message-body a {
       color: var(--accent-warm);
       text-decoration: none;
       border-bottom: 1px solid transparent;
       transition: border-color 0.2s ease;
     }
 
-    .content a:hover {
+    .message-body a:hover {
       border-bottom-color: var(--accent-warm);
     }
 
-    .content img {
+    .message-body img {
       max-width: 100%;
       border-radius: var(--radius-md);
       margin: 16px 0;
       box-shadow: var(--shadow-md);
     }
 
-    .content hr {
+    .message-body hr {
       border: none;
       height: 1px;
       background: var(--border-light);
@@ -583,7 +511,7 @@ function toHTML(chatData) {
     }
 
     /* Code */
-    .content code {
+    .message-body code {
       font-family: var(--font-mono);
       font-size: 0.85em;
       padding: 2px 6px;
@@ -592,7 +520,7 @@ function toHTML(chatData) {
       color: var(--accent-warm);
     }
 
-    .content pre {
+    .message-body pre {
       background: var(--bg-card);
       border: 1px solid var(--border-light);
       border-radius: var(--radius-md);
@@ -603,7 +531,7 @@ function toHTML(chatData) {
       box-shadow: var(--shadow-sm);
     }
 
-    .content pre::before {
+    .message-body pre::before {
       content: '';
       position: absolute;
       top: 12px;
@@ -615,7 +543,7 @@ function toHTML(chatData) {
       box-shadow: 16px 0 0 #ffbd2e, 32px 0 0 #27c93f;
     }
 
-    .content pre code {
+    .message-body pre code {
       background: none;
       padding: 0;
       color: var(--text-primary);
@@ -624,7 +552,7 @@ function toHTML(chatData) {
     }
 
     /* Blockquote */
-    .content blockquote {
+    .message-body blockquote {
       border-left: 2px solid var(--accent-sage);
       margin: 16px 0;
       padding: 12px 20px;
@@ -635,37 +563,36 @@ function toHTML(chatData) {
     }
 
     /* Lists */
-    .content ul, .content ol {
+    .message-body ul, .message-body ol {
       margin: 12px 0;
       padding-left: 24px;
     }
 
-    .content li {
+    .message-body li {
       margin: 6px 0;
       padding-left: 8px;
     }
 
-    .content li::marker {
+    .message-body li::marker {
       color: var(--text-muted);
     }
 
     /* Table */
-    .content table {
+    .message-body table {
       width: 100%;
       border-collapse: collapse;
       margin: 16px 0;
       font-size: 0.875rem;
-      background: var(--bg-card);
+      border: 1px solid var(--border-medium);
       border-radius: var(--radius-md);
       overflow: hidden;
-      box-shadow: var(--shadow-sm);
     }
 
-    .content th {
+    .message-body th {
       text-align: left;
       padding: 12px 16px;
       background: var(--bg-subtle);
-      border-bottom: 1px solid var(--border-light);
+      border: 1px solid var(--border-medium);
       font-weight: 600;
       font-size: 0.75rem;
       letter-spacing: 0.04em;
@@ -673,16 +600,17 @@ function toHTML(chatData) {
       color: var(--text-secondary);
     }
 
-    .content td {
+    .message-body td {
       padding: 12px 16px;
-      border-bottom: 1px solid var(--border-light);
+      border: 1px solid var(--border-medium);
+      vertical-align: top;
     }
 
-    .content tr:last-child td {
+    .message-body tr:last-child td {
       border-bottom: none;
     }
 
-    .content tr:hover td {
+    .message-body tr:hover td {
       background: rgba(0, 0, 0, 0.01);
     }
 
@@ -751,6 +679,13 @@ function toHTML(chatData) {
       <p>EXPORTED ON ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }).toUpperCase()}</p>
     </footer>
   </main>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script>
+    marked.setOptions({ breaks: false, gfm: true });
+    document.querySelectorAll('[data-markdown]').forEach(el => {
+      el.innerHTML = marked.parse(el.dataset.markdown);
+    });
+  </script>
 </body>
 </html>`;
 }
