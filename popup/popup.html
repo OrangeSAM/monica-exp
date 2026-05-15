@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monica Chat Exporter</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Monica Chat Exporter</h1>
+      <p class="subtitle">导出你的聊天记录</p>
+    </header>
+
+    <main>
+      <div id="hintSection" class="hint-section">
+        <div class="hint-icon">💬</div>
+        <p>请先前往 Monica 聊天页面</p>
+        <p class="hint-sub">打开 monica.im 并进入一个对话</p>
+      </div>
+
+      <div class="export-section">
+        <div class="input-group">
+          <label for="conversationId">Conversation ID</label>
+          <input type="text" id="conversationId" placeholder="自动从页面获取" readonly>
+        </div>
+
+        <button id="exportBtn" class="btn-primary" disabled>
+          <span class="btn-text">导出聊天记录</span>
+        </button>
+
+        <div class="format-options">
+          <label class="checkbox-label">
+            <input type="checkbox" id="exportJson" checked>
+            <span class="checkmark"></span>
+            <span>JSON 格式</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="exportMarkdown">
+            <span class="checkmark"></span>
+            <span>Markdown 格式</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="exportHtml" checked>
+            <span class="checkmark"></span>
+            <span>HTML 格式</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="progressSection" class="progress-section hidden">
+        <div class="progress-bar">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <p id="progressText" class="progress-text">准备中...</p>
+      </div>
+
+      <div id="resultSection" class="result-section hidden">
+        <div class="result-icon success">✓</div>
+        <p id="resultText">导出完成！</p>
+      </div>
+
+      <div id="errorSection" class="result-section error hidden">
+        <div class="result-icon error">✕</div>
+        <p id="errorText">导出失败</p>
+      </div>
+    </main>
+
+    <footer>
+      <p>点击<a href="#" id="settingsLink">设置</a>配置 API</p>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
